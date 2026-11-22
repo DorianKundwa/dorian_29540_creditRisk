@@ -64,3 +64,16 @@ To build an Oracle Pluggable Database (PDB) with PL/SQL that stores borrower cre
   - [Business Process Diagram (PDF)](docs/business_process/business_process_diagram.pdf)
   - [Business Process Explanation (PDF)](docs/business_process/business_process_explanation.pdf)
 
+---
+
+## Phase II - Data Sourcing, Normalization and Logical Design
+
+- **Raw Dataset (Untouched):** [`data/raw/credit_risk_dataset.csv`](data/raw/credit_risk_dataset.csv)
+- **Dataset Card & Quality Audit:** [`data/dataset_card.md`](data/dataset_card.md)
+- **Step-by-Step Normalization ($UNF \rightarrow 3NF$) & Field Mapping:** [`docs/design/normalization.md`](docs/design/normalization.md)
+- **Logical Data Dictionary (No Physical Types):** [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md)
+- **Logical ERD (Crow's Foot Notation):**
+
+![creditRisk Logical ERD](docs/design/erd.png)
+
+
