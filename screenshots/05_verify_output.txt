@@ -1,0 +1,41 @@
+
+VERIFICATION_TIME          CURRENT_USER
+-------------------------- --------------------------------------------------------------------------------------------------------------------------------
+CURRENT_PDB                                                                                                                                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2026-11-23 14:45:18 +02:00 DORIAN_ADMIN                                                                                                                     
+TUE_29540_DORIAN_CREDITRISK_DB                                                                                                                                                                          
+
+
+
+    CON_ID PDB_NAME                         OPEN_MODE 
+---------- -------------------------------- ----------
+         4 TUE_29540_DORIAN_CREDITRISK_DB   READ WRITE
+
+
+USERNAME           ACCOUNT_STATUS                   DEFAULT_TABLESPACE   TEMPORARY_TABLESPACE
+------------------ -------------------------------- -------------------- --------------------
+DORIAN_ADMIN       OPEN                             CREDITRISK_DATA      CREDITRISK_TEMP     
+
+
+USERNAME           TABLESPACE_NAME      QUOTA_LIMIT                                
+------------------ -------------------- -------------------------------------------
+DORIAN_ADMIN       CREDITRISK_DATA      UNLIMITED                                  
+DORIAN_ADMIN       CREDITRISK_IDX       UNLIMITED                                  
+
+
+TABLESPACE_NAME         SIZE_MB AUTOE    NEXT_MB     MAX_MB
+-------------------- ---------- ----- ---------- ----------
+CREDITRISK_DATA             100 YES           10       1024
+CREDITRISK_IDX               50 YES           10        500
+
+
+TABLESPACE_NAME         SIZE_MB AUTOE    NEXT_MB     MAX_MB
+-------------------- ---------- ----- ---------- ----------
+CREDITRISK_TEMP              50 YES           10        500
+
+
+DB_NAME   LOG_MODE        OPEN_MODE           
+--------- --------------- --------------------
+XE        ARCHIVELOG      READ WRITE          
+

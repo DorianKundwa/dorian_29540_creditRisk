@@ -76,4 +76,26 @@ To build an Oracle Pluggable Database (PDB) with PL/SQL that stores borrower cre
 
 ![creditRisk Logical ERD](docs/design/erd.png)
 
+---
+
+## Phase III - Database (PDB) Creation
+
+- **PDB Name:** `tue_29540_dorian_creditrisk_db`
+- **Group:** Group B (Tuesday - `tue`)
+- **Admin User:** `dorian_admin` (`DBA` role; default tablespace `creditrisk_data`; temporary tablespace `creditrisk_temp`; unlimited quota on `creditrisk_data` and `creditrisk_idx`)
+- **Tablespaces:**
+  - `creditrisk_data`: 100M, `AUTOEXTEND ON NEXT 10M MAXSIZE 1G`
+  - `creditrisk_idx`: 50M, `AUTOEXTEND ON NEXT 10M MAXSIZE 500M`
+  - `creditrisk_temp`: 50M, `AUTOEXTEND ON NEXT 10M MAXSIZE 500M`
+- **Archive Log Mode:** `ARCHIVELOG` enabled at the CDB (`XE`) level
+- **EM Express / Monitoring:** `https://localhost:5540/em` (Port `5540`)
+- **Setup Scripts (`database/setup/`):**
+  - [`01_create_pdb.sql`](database/setup/01_create_pdb.sql)
+  - [`02_create_user.sql`](database/setup/02_create_user.sql)
+  - [`03_tablespaces.sql`](database/setup/03_tablespaces.sql)
+  - [`04_archive_log.sql`](database/setup/04_archive_log.sql)
+  - [`05_verify.sql`](database/setup/05_verify.sql)
+- **Verification Evidence & Screenshots:** [`screenshots/`](screenshots/)
+
+
 
