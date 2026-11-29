@@ -1,118 +1,164 @@
 # Data Dictionary – creditRisk
 
 - **Student:** Turashimye Kundwa Dorian (ID: 29540)
+- **Group:** Group B (Tuesday - `tue`)
 - **Course:** INSY 8311 – Database Development with PL/SQL
 - **Instructor:** Eric Maniraguha
+- **PDB:** `tue_29540_dorian_creditrisk_db`
 
 ---
 
 ## 1. Overview & Entity Relationships
 
-After drawing the complete Entity-Relationship Diagram (ERD) in draw.io with Crow's Foot notation, I created this data dictionary to define every entity, attribute, and business rule in my database.
-
-I started by mapping the relationships between parent tables and child tables to make sure referential integrity is strictly enforced across the system:
+After creating my Crow's Foot Entity-Relationship Diagram (`docs/design/erd.drawio` / `docs/design/erd.png`), I extended my Phase II logical data dictionary into this full physical Oracle 21c design. Here I document why each of my 6 normalized tables exists, how it satisfies 3NF, why I chose its keys, the exact physical Oracle data types and constraints for every column, and the referential delete rules protecting parent-child relationships.
 
 ### Relationships Summary Table
 
-| Parent Table | Child Table | Relationship Verb | Cardinality | Optionality | Foreign Key Column | Description & Business Rule |
+| Parent Table | Child Table | Relationship Verb | Cardinality | Optionality | Foreign Key Column | Delete Rule |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
-| `BORROWERS` | `LOANS` | applies for | 1 : M | Mandatory One to Mandatory Many (`\|\|` to `\|<`) | `LOANS.borrower_id` $\rightarrow$ `BORROWERS.borrower_id` | Every loan must belong to an existing borrower. A borrower can apply for one or multiple loans over time. |
-| `LOAN_GRADES` | `LOANS` | classifies | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOANS.grade_code` $\rightarrow$ `LOAN_GRADES.grade_code` | Every loan must have a valid credit grade (A–G). A grade policy can exist before any loans are assigned to it. |
-| `LOAN_INTENTS` | `LOANS` | categorizes | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOANS.intent_code` $\rightarrow$ `LOAN_INTENTS.intent_code` | Every loan must have a declared intent category. An intent code can exist in the lookup table before loans use it. |
-| `LOANS` | `LOAN_RISK_REVIEWS` | undergoes | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOAN_RISK_REVIEWS.loan_id` $\rightarrow$ `LOANS.loan_id` | Each review must reference an active loan contract. Newly created loans may not have a risk review record immediately. |
-| `LOANS` | `CREDIT_AUDIT_LOG` | tracks events | 0..1 : 0..M | Optional One to Optional Many (`o\|` to `o<`) | `CREDIT_AUDIT_LOG.loan_id` $\rightarrow$ `LOANS.loan_id` | When a high-DTI loan is blocked by `trg_block_high_dti_loan`, no loan record is inserted into `LOANS`, so `loan_id` is left optional (NULL). |
+| `BORROWERS` | `LOANS` | applies for | 1 : M | Mandatory One to Mandatory Many (`\|\|` to `\|<`) | `LOANS.borrower_id` $\rightarrow$ `BORROWERS.borrower_id` | `NO ACTION` |
+| `LOAN_GRADES` | `LOANS` | classifies | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOANS.grade_code` $\rightarrow$ `LOAN_GRADES.grade_code` | `NO ACTION` |
+| `LOAN_INTENTS` | `LOANS` | categorizes | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOANS.intent_code` $\rightarrow$ `LOAN_INTENTS.intent_code` | `NO ACTION` |
+| `LOANS` | `LOAN_RISK_REVIEWS` | undergoes | 1 : 0..M | Mandatory One to Optional Many (`\|\|` to `o<`) | `LOAN_RISK_REVIEWS.loan_id` $\rightarrow$ `LOANS.loan_id` | `ON DELETE CASCADE` |
+| `LOANS` | `CREDIT_AUDIT_LOG` | tracks events | 0..1 : 0..M | Optional One to Optional Many (`o\|` to `o<`) | `CREDIT_AUDIT_LOG.loan_id` $\rightarrow$ `LOANS.loan_id` | `ON DELETE SET NULL` |
 
 ---
 
-## 2. Entity Attribute Specifications
+## 2. Table Justifications & Physical Data Dictionary (Task 2)
 
-Here are the detailed attribute specifications for each of my 6 normalized tables.
+### 2.1 `BORROWERS` (Parent Table)
 
-In accordance with relational design principles:
-- **Primary Keys (PK):** Always `Required = Yes` and `Unique = Yes` (cannot be NULL and must be unique).
-- **Alternate Keys (UK):** Candidate keys like `LOAN_INTENTS.intent_name` have `Required = Yes` and `Unique = Yes`.
-- **Optional Columns (`Required = No`):** Kept strictly to only three fields that realistically allow NULLs based on my Step 2 data audit (`BORROWERS.emp_length_years`, `LOANS.interest_rate`, and `CREDIT_AUDIT_LOG.loan_id`). All other attributes across all tables are strictly required.
+- **Purpose:** Stores unique loan applicant demographic profiles and credit bureau history.
+- **Normalization:** Satisfies 3NF; I split this out from the raw flat CSV in 2NF to remove partial dependencies on `borrower_id` so repeating customer profiles are not duplicated across multiple loans.
+- **Keys:** I chose a surrogate primary key `borrower_id` (populated via `seq_borrowers`) because the anonymised Kaggle dataset has no national ID or natural customer identifier.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `borrower_id` | `NUMBER(10)` | No | `PK`, `DEFAULT seq_borrowers.NEXTVAL` | Unique surrogate identifier for each borrower profile. |
+| `person_age` | `NUMBER(3)` | No | `NOT NULL`, `CHECK (18..100)` | Applicant age in years; blocks underage applicants and raw CSV outliers (123, 144). |
+| `person_income` | `NUMBER(12,2)` | No | `NOT NULL`, `CHECK (> 0)` | Gross annual income; must be strictly positive to compute debt-to-income ratio. |
+| `home_ownership` | `VARCHAR2(20)` | No | `NOT NULL`, `CHECK IN ('RENT','OWN','MORTGAGE','OTHER')` | Housing tenure restricted to valid codes (`RENT`, `OWN`, `MORTGAGE`, `OTHER`). |
+| `emp_length_years` | `NUMBER(4,1)` | Yes | `CHECK (>= 0 AND <= 60)` | Years in current employment; nullable because 895 raw rows are blank, capped at 60 to reject the 123.0 outlier. |
+| `cred_hist_years` | `NUMBER(3)` | No | `NOT NULL`, `CHECK (>= 0)` | Length of credit bureau history in years (renamed cleanly from raw CSV typo `cb_preson_cred_hist_length`). |
+| `default_on_file` | `CHAR(1)` | No | `NOT NULL`, `DEFAULT 'N'`, `CHECK IN ('Y','N')` | Historical credit bureau default indicator (`Y` = prior default, `N` = clean). |
+| `created_at` | `DATE` | No | `NOT NULL`, `DEFAULT SYSDATE` | Timestamp when the borrower record was loaded into Oracle. |
 
 ---
 
-### Table 1: `BORROWERS` (Parent Table)
-I designed this table to hold the primary profile and credit bureau track record for each loan applicant.
+### 2.2 `LOAN_GRADES` (Parent Lookup Table)
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
+- **Purpose:** Lookup table defining credit grades `A` through `G`, risk categories, benchmark rates, and DTI policy caps.
+- **Normalization:** Satisfies 3NF; I created this table in 3NF to eliminate the transitive dependency where `risk_level`, `standard_int_rate`, and `max_allowed_dti` depended on `loan_grade` rather than `loan_id`.
+- **Keys:** I chose a natural primary key `grade_code` (`A`–`G`) because credit grade letters are fixed, short, standard industry codes.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `grade_code` | `CHAR(1)` | No | `PK`, `CHECK IN ('A','B','C','D','E','F','G')` | Natural single-letter credit grade identifier (`A` lowest risk to `G` highest risk). |
+| `risk_level` | `VARCHAR2(30)` | No | `NOT NULL` | Human-readable risk tier label used in reports and Power BI dashboards. |
+| `standard_int_rate` | `NUMBER(5,2)` | No | `NOT NULL`, `CHECK (> 0 AND <= 40)` | Benchmark interest rate per grade used to impute the 3,116 missing rates during staging cleanup. |
+| `max_allowed_dti` | `NUMBER(4,2)` | No | `NOT NULL`, `CHECK (> 0 AND <= 1)` | Maximum recommended debt-to-income policy cap for this grade. |
+
+---
+
+### 2.3 `LOAN_INTENTS` (Parent Lookup Table)
+
+- **Purpose:** Reference table classifying loan purposes into economic lending sectors.
+- **Normalization:** Satisfies 3NF; removes the transitive dependency where `sector_category` and `priority_review_flag` depend on the loan's purpose rather than `loan_id`.
+- **Keys:** I used a short code `intent_code` as the primary key, along with a `UNIQUE` constraint on `intent_name` so duplicate purpose labels cannot be inserted.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `intent_code` | `VARCHAR2(10)` | No | `PK` | Short stable code for each loan purpose (e.g., `INT-EDU`, `INT-MED`, `INT-VEN`). |
+| `intent_name` | `VARCHAR2(30)` | No | `NOT NULL`, `UNIQUE` | Exact loan intent label from the dataset (`EDUCATION`, `MEDICAL`, etc.); must be unique. |
+| `sector_category` | `VARCHAR2(40)` | No | `NOT NULL` | Economic sector grouping for executive Power BI summaries. |
+| `priority_review_flag` | `CHAR(1)` | No | `NOT NULL`, `DEFAULT 'N'`, `CHECK IN ('Y','N')` | Flags higher-volatility sectors (like `VENTURE`) that warrant manager review. |
+
+---
+
+### 2.4 `LOANS` (Child Transactional Table)
+
+- **Purpose:** Core transactional entity storing each individual loan application/contract and its default status.
+- **Normalization:** Satisfies 3NF; stores only attributes directly dependent on `loan_id` and links to parent tables via foreign keys.
+- **Keys:** I used a surrogate primary key `loan_id` (populated via `seq_loans`) because raw rows have no unique loan contract number.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `loan_id` | `NUMBER(10)` | No | `PK`, `DEFAULT seq_loans.NEXTVAL` | Unique surrogate identifier for every loan contract. |
+| `borrower_id` | `NUMBER(10)` | No | `NOT NULL`, `FK -> BORROWERS (NO ACTION)` | Links the loan to its applicant; borrower cannot be deleted while loans exist. |
+| `grade_code` | `CHAR(1)` | No | `NOT NULL`, `FK -> LOAN_GRADES (NO ACTION)` | Assigns the loan's credit grade policy. |
+| `intent_code` | `VARCHAR2(10)` | No | `NOT NULL`, `FK -> LOAN_INTENTS (NO ACTION)` | Links the loan to its purpose and sector. |
+| `loan_amount` | `NUMBER(12,2)` | No | `NOT NULL`, `CHECK (> 0)` | Principal loan amount; must be strictly positive. |
+| `interest_rate` | `NUMBER(5,2)` | No | `NOT NULL`, `CHECK (> 0 AND <= 40)` | Annual interest rate percentage (imputed from `LOAN_GRADES` when missing in raw data). |
+| `loan_percent_income` | `NUMBER(5,2)` | No | `NOT NULL`, `CHECK (> 0 AND <= 1)` | Debt-to-income ratio (`loan_amount / person_income`); bounded between 0 and 1 (new inserts `> 0.50` blocked by Phase VI trigger). |
+| `loan_status` | `NUMBER(1)` | No | `NOT NULL`, `DEFAULT 0`, `CHECK IN (0, 1)` | Loan outcome flag (`0` = Active/Paid, `1` = Default). |
+| `application_date` | `DATE` | No | `NOT NULL`, `DEFAULT SYSDATE` | Date the loan contract was registered in the database. |
+
+---
+
+### 2.5 `LOAN_RISK_REVIEWS` (Child Operational Table)
+
+- **Purpose:** Stores periodic credit risk score evaluations and approval/flagging decisions for each loan.
+- **Normalization:** Satisfies 3NF; child table separating one-to-many historical risk reviews from the main `LOANS` row.
+- **Keys:** I chose a surrogate key `review_id` (populated via `seq_reviews`) because one loan can undergo multiple reviews over time.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `review_id` | `NUMBER(10)` | No | `PK`, `DEFAULT seq_reviews.NEXTVAL` | Unique identifier for each risk evaluation record. |
+| `loan_id` | `NUMBER(10)` | No | `NOT NULL`, `FK -> LOANS (ON DELETE CASCADE)` | References evaluated loan; reviews have no meaning if the parent loan is purged. |
+| `calculated_risk_score` | `NUMBER(3)` | No | `NOT NULL`, `CHECK (0..100)` | Risk score (`0` = lowest risk, `100` = highest risk) computed from DTI, grade, and prior defaults. |
+| `review_status` | `VARCHAR2(25)` | No | `NOT NULL`, `CHECK IN ('AUTO_APPROVED','MANAGER_APPROVED','REJECTED','FLAGGED_DEFAULT')` | Decision state (`AUTO_APPROVED`, `MANAGER_APPROVED`, `REJECTED`, `FLAGGED_DEFAULT`). |
+| `reviewer_role` | `VARCHAR2(25)` | No | `NOT NULL`, `DEFAULT 'SYSTEM_PLSQL'` | Actor recording the review (`SYSTEM_PLSQL`, `LOAN_OFFICER`, `CREDIT_MANAGER`). |
+| `review_date` | `DATE` | No | `NOT NULL`, `DEFAULT SYSDATE` | Date the review occurred. |
+
+---
+
+### 2.6 `CREDIT_AUDIT_LOG` (Audit Operational Table)
+
+- **Purpose:** Immutable audit table logging blocked loan attempts, trigger violations, and sensitive DML actions.
+- **Normalization:** Satisfies 3NF; standalone event table linked optionally to `LOANS`.
+- **Keys:** I used a surrogate key `audit_id` (populated via `seq_audit_log`) for chronological event tracking.
+
+| Column | Data type | Null? | Constraint | Why / description |
+| :--- | :--- | :---: | :--- | :--- |
+| `audit_id` | `NUMBER(10)` | No | `PK`, `DEFAULT seq_audit_log.NEXTVAL` | Unique identifier for each security/audit event. |
+| `loan_id` | `NUMBER(10)` | Yes | `FK -> LOANS (ON DELETE SET NULL)` | Optional loan reference (`NULL` for blocked inserts or if a loan is removed so audit history stays intact). |
+| `table_name` | `VARCHAR2(30)` | No | `NOT NULL` | Target table where the event occurred. |
+| `action_type` | `VARCHAR2(25)` | No | `NOT NULL`, `CHECK IN ('INSERT','UPDATE','DELETE','BLOCKED_INSERT','ETL_LOAD')` | Event type (`INSERT`, `UPDATE`, `DELETE`, `BLOCKED_INSERT`, `ETL_LOAD`). |
+| `db_user` | `VARCHAR2(30)` | No | `NOT NULL`, `DEFAULT USER` | Oracle database username that ran the statement. |
+| `action_date` | `TIMESTAMP` | No | `NOT NULL`, `DEFAULT SYSTIMESTAMP` | Exact timestamp of the event. |
+| `details` | `VARCHAR2(300)` | No | `NOT NULL` | Human-readable summary or trigger rejection reason. |
+
+---
+
+## 3. Referential Actions & Foreign-Key Decision Table (Task 4)
+
+### 3.1 Oracle Referential Actions Explained
+
+Before deciding on the delete rules for my project, I reviewed which referential actions Oracle 21c supports and how each rule behaves when a parent record changes or is deleted:
+
+| Rule | Oracle support | What happens when the parent changes | When and why to apply it |
+| :--- | :--- | :--- | :--- |
+| `ON DELETE CASCADE` | Supported | Deleting a parent row automatically deletes all matching child rows referencing it. | Use when child rows are tightly owned by the parent and cannot exist meaningfully on their own (e.g., risk reviews belonging to a deleted draft loan). |
+| `ON DELETE SET NULL` | Supported (FK column must be nullable) | Deleting a parent row keeps all child rows intact and automatically changes their FK column to `NULL`. | Use when historical or audit child records must be preserved even after a parent record is removed (e.g., keeping security audit entries when a loan is deleted). |
+| `NO ACTION` / `RESTRICT` | `NO ACTION` is Oracle's default (no clause written). `RESTRICT` is not supported in Oracle. | Oracle rejects the `DELETE` on the parent row (`ORA-02292`) whenever at least one child row still references it. | Use on critical master/financial entities (like borrowers or reference lookup codes) so active loans and financial history can never be deleted accidentally. |
+| `ON UPDATE CASCADE` | Not supported in Oracle | Updating a parent primary key that has existing child rows is rejected by Oracle (`ORA-02292`) instead of auto-propagating to children. | Not usable declaratively in Oracle; handled instead through immutable surrogate keys or controlled PL/SQL procedures. |
+
+---
+
+### 3.2 `creditRisk` Foreign-Key Decision Table
+
+Here is the delete rule I chose for every foreign key across my schema and why each one fits the business logic:
+
+| Foreign key name | Child table | Parent table | Rule chosen | Why this rule |
 | :--- | :--- | :--- | :--- | :--- |
-| `borrower_id` | PK | Unique identifier assigned to each borrower | Yes | Yes |
-| `person_age` | - | Age of the borrower in years | Yes | No |
-| `person_income` | - | Annual gross income of the applicant in USD | Yes | No |
-| `home_ownership` | - | Housing tenure status (RENT, OWN, MORTGAGE, OTHER) | Yes | No |
-| `emp_length_years` | - | Number of continuous years the applicant has been employed | No | No |
-| `cred_hist_years` | - | Length of credit history in years from credit bureau | Yes | No |
-| `default_on_file` | - | Historical flag indicating if borrower has defaulted before (Y/N) | Yes | No |
+| `fk_loans_borrowers` | `LOANS` | `BORROWERS` | `NO ACTION` | A borrower with active or historical loan contracts must never be deleted so credit history is never lost. |
+| `fk_loans_loan_grades` | `LOANS` | `LOAN_GRADES` | `NO ACTION` | Credit grades currently assigned to loans must remain intact to preserve risk classification integrity. |
+| `fk_loans_loan_intents` | `LOANS` | `LOAN_INTENTS` | `NO ACTION` | Loan purpose categories referenced by contracts cannot be deleted without breaking sector analytics. |
+| `fk_loan_risk_reviews_loans` | `LOAN_RISK_REVIEWS` | `LOANS` | `ON DELETE CASCADE` | A risk review record belongs strictly to one loan and has no independent meaning if that loan is deleted. |
+| `fk_credit_audit_log_loans` | `CREDIT_AUDIT_LOG` | `LOANS` | `ON DELETE SET NULL` | Audit trails must never be deleted; setting `loan_id` to `NULL` keeps the compliance event intact if a loan is purged. |
 
 ---
 
-### Table 2: `LOAN_GRADES` (Parent Lookup Table)
-I created this reference table to store standard institutional credit grading policies, benchmark interest rates, and debt limits.
+### 3.3 Handling Primary Key Updates Without `ON UPDATE CASCADE`
 
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-| :--- | :--- | :--- | :--- | :--- |
-| `grade_code` | PK | Standardized single-letter credit grade code (A through G) | Yes | Yes |
-| `risk_level` | - | Qualitative risk category (LOW, MODERATE, MEDIUM, HIGH, VERY HIGH) | Yes | No |
-| `standard_int_rate` | - | Institutional benchmark base interest rate for this grade | Yes | No |
-| `max_allowed_dti` | - | Maximum allowed debt-to-income ratio permitted for this grade | Yes | No |
-
----
-
-### Table 3: `LOAN_INTENTS` (Parent Lookup Table)
-I created this table to normalize loan purposes into standardized categories and economic sectors.
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-| :--- | :--- | :--- | :--- | :--- |
-| `intent_code` | PK | Short unique uppercase code for the loan purpose (EDU, MED, VEN, PER, HOM, DEB) | Yes | Yes |
-| `intent_name` | UK | Full name of the loan intent purpose (EDUCATION, MEDICAL, etc.) | Yes | Yes |
-| `sector_category` | - | Broad economic or social lending sector grouping | Yes | No |
-| `priority_review_flag` | - | Flag indicating whether this sector requires priority manager review (Y/N) | Yes | No |
-
----
-
-### Table 4: `LOANS` (Child Transactional Table)
-This is the core transactional table where individual loan contracts are recorded and linked to applicants, grades, and loan purposes.
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-| :--- | :--- | :--- | :--- | :--- |
-| `loan_id` | PK | Unique identifier assigned to each loan application | Yes | Yes |
-| `borrower_id` | FK | References the applicant in BORROWERS who requested the loan | Yes | No |
-| `grade_code` | FK | References the assigned credit grade policy in LOAN_GRADES | Yes | No |
-| `intent_code` | FK | References the loan purpose classification in LOAN_INTENTS | Yes | No |
-| `loan_amount` | - | Total principal loan amount requested in USD | Yes | No |
-| `interest_rate` | - | Agreed annual interest percentage (imputed from grade if missing) | No | No |
-| `loan_percent_income` | - | Debt-to-income ratio representing loan amount divided by annual income | Yes | No |
-| `loan_status` | - | Repayment outcome flag (0 = Non-default / Active / Paid, 1 = Default) | Yes | No |
-
----
-
-### Table 5: `LOAN_RISK_REVIEWS` (Child Operational Table)
-I designed this table to store periodic evaluations, PL/SQL algorithmic risk scores, and officer review decisions per loan.
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-| :--- | :--- | :--- | :--- | :--- |
-| `review_id` | PK | Unique identifier assigned to each risk evaluation event | Yes | Yes |
-| `loan_id` | FK | References the loan contract in LOANS undergoing evaluation | Yes | No |
-| `calculated_risk_score` | - | Algorithmic risk score calculated by stored PL/SQL function (0–100) | Yes | No |
-| `review_status` | - | Review decision status (APPROVED_CURRENT, OVERDUE_ALERT, ESCALATED_NPL) | Yes | No |
-| `reviewer_role` | - | System or staff role executing review (SYSTEM_PLSQL, CREDIT_MGR, LOAN_OFFICER) | Yes | No |
-| `review_date` | - | Date and time when the loan risk review took place | Yes | No |
-
----
-
-### Table 6: `CREDIT_AUDIT_LOG` (Audit Operational Table)
-I built this table to keep an immutable security log of all unsafe loan inserts rejected by database triggers and sensitive administrative changes.
-
-| Column Name | Key | Meaning / Description | Required? | Unique? |
-| :--- | :--- | :--- | :--- | :--- |
-| `audit_id` | PK | Unique identifier for each logged audit event | Yes | Yes |
-| `loan_id` | FK | References the loan in LOANS (NULL when insert was blocked before saving) | No | No |
-| `table_name` | - | Name of database table where action or trigger violation occurred | Yes | No |
-| `action_type` | - | Action classification (BLOCKED_INSERT, DTI_VIOLATION, UPDATE, DELETE) | Yes | No |
-| `db_user` | - | Database username or application user session that triggered event | Yes | No |
-| `action_date` | - | Timestamp when trigger blocked action or event was logged | Yes | No |
-| `details` | - | Detailed diagnostic error message, violation rationale, or logged change | Yes | No |
+Because Oracle Database does not support `ON UPDATE CASCADE`, I designed the `creditRisk` schema around immutable surrogate primary keys (`borrower_id`, `loan_id`, `review_id`, `audit_id`) generated by Oracle sequences so they never need to change after insertion. For the natural and code keys (`grade_code` and `intent_code`), if an update is ever required, I handle it safely in a single PL/SQL transaction by inserting the new parent code first, updating the child `LOANS` rows to point to the new code, and then deleting the old parent code—avoiding `ORA-02292` parent-key violations.
