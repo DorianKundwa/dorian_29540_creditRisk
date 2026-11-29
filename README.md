@@ -97,5 +97,31 @@ To build an Oracle Pluggable Database (PDB) with PL/SQL that stores borrower cre
   - [`05_verify.sql`](database/setup/05_verify.sql)
 - **Verification Evidence & Screenshots:** [`screenshots/`](screenshots/)
 
+---
+
+## Phase IV - Tables, Data Loading and Validation
+
+In this phase, I turned my logical design into real Oracle tables inside `tue_29540_dorian_creditrisk_db`, cleaned the full Kaggle CSV through a staging table, and tested every constraint, index, view, and delete rule:
+
+- **Physical ERD & Data Dictionary:**
+  - Updated the ERD with Oracle data types, keys, and delete rules: [`docs/design/erd.png`](docs/design/erd.png) (source: [`docs/design/erd.drawio`](docs/design/erd.drawio))
+  - Extended the data dictionary with table justifications, column descriptions, and referential action decisions (`NO ACTION`, `ON DELETE CASCADE`, `ON DELETE SET NULL`): [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md)
+- **Tables, Constraints, Indexes & Views ([`database/ddl/`](database/ddl/)):**
+  - [`01_create_tables.sql`](database/ddl/01_create_tables.sql) — Created 4 sequences and all 6 tables (`BORROWERS`, `LOAN_GRADES`, `LOAN_INTENTS`, `LOANS`, `LOAN_RISK_REVIEWS`, `CREDIT_AUDIT_LOG`) in `creditrisk_data`.
+  - [`02_constraints.sql`](database/ddl/02_constraints.sql) — Added all 59 explicitly named constraints (`pk_`, `fk_`, `uq_`, `ck_`, `nn_`) with zero `SYS_C` names.
+  - [`03_indexes.sql`](database/ddl/03_indexes.sql) — Created FK, income, composite (`loan_status`, `loan_percent_income`), and function-based indexes in `creditrisk_idx` and compared `EXPLAIN PLAN` before and after.
+  - [`04_views.sql`](database/ddl/04_views.sql) — Built a reporting view, a sector/grade `GROUP BY` summary view, and a `WITH READ ONLY` audit view.
+- **Staging, Data Cleaning & Loading ([`database/dml/`](database/dml/)):**
+  - [`05_staging_load.sql`](database/dml/05_staging_load.sql) — Imported all `32,581` raw CSV rows as text into `stg_credit_risk_raw`.
+  - [`06_clean.sql`](database/dml/06_clean.sql) — Removed `165` exact duplicates, `5` age outliers (`>100`), and `2` employment outliers (`>60` years), imputed `3,094` missing interest rates, and recalculated `657` DTI mismatches, leaving `32,409` clean rows.
+  - [`07_load_tables.sql`](database/dml/07_load_tables.sql) — Loaded parent tables first (`7` grades, `6` intents, `29,024` unique borrowers), then child tables (`32,409` loans, `1,000` initial risk reviews, and `1` ETL audit entry).
+- **Tests, Reconciliation & Analysis Queries ([`database/tests/`](database/tests/), [`queries/`](queries/)):**
+  - [`08_constraint_tests.sql`](database/tests/08_constraint_tests.sql) — Tested bad inserts/deletes to confirm PK, `UNIQUE`, FK, `NOT NULL`, `CHECK`, and read-only view errors trigger properly.
+  - [`09_cascade_tests.sql`](database/tests/09_cascade_tests.sql) — Demonstrated `NO ACTION` (`ORA-02292`), `ON DELETE CASCADE`, and `ON DELETE SET NULL` using temporary negative test IDs.
+  - [`10_validation.sql`](database/tests/10_validation.sql) — Reconciled row counts, confirmed `0` orphan rows across all foreign keys, and checked all 59 constraints.
+  - [`creditrisk_analysis_queries.sql`](queries/creditrisk_analysis_queries.sql) — Queried all 3 views plus multi-table `JOIN` / `GROUP BY` and subquery checks.
+- **Phase IV Screenshots:** [`screenshots/phase4/`](screenshots/phase4/)
+
+
 
 
