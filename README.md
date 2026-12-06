@@ -148,6 +148,26 @@ In this phase, I moved the credit-risk business rules inside Oracle (`tue_29540_
   - [`01_verify_compilation.sql`](tests/01_verify_compilation.sql), [`02_test_functions.sql`](tests/02_test_functions.sql), [`03_test_procedures_and_pkg.sql`](tests/03_test_procedures_and_pkg.sql), [`04_test_transaction_rollback.sql`](tests/04_test_transaction_rollback.sql), and [`test_results.md`](tests/test_results.md) (`21/21` test cases passed).
 - **Phase V Screenshots:** [`screenshots/phase5/`](screenshots/phase5/)
 
+---
+
+## Phase VI - Advanced Programming and Auditing
+
+In this phase, I added database-level security controls, autonomous auditing, role-based access control, SQL injection defense, and SQL Trace / TKPROF performance tuning inside `tue_29540_dorian_creditrisk_db`:
+
+- **Triggers, Security Context &amp; RBAC ([`plsql/triggers/`](plsql/triggers/)):**
+  - [`01_holidays_and_audit_tables.sql`](plsql/triggers/01_holidays_and_audit_tables.sql) — Created `HOLIDAYS`, `SECURITY_AUDIT_LOG`, indexes, and the `PRAGMA AUTONOMOUS_TRANSACTION` logger `proc_log_security_audit`.
+  - [`02_date_rule_function_and_ctx.sql`](plsql/triggers/02_date_rule_function_and_ctx.sql) — Built `pkg_security_ctx` (session-level test date override) and `fn_check_dml_restriction` (weekday + `ADD_MONTHS` upcoming-month holiday window).
+  - [`03_simple_triggers.sql`](plsql/triggers/03_simple_triggers.sql) — Statement-level triggers `trg_restrict_borrowers_dml` and `trg_restrict_reviews_dml` on `BORROWERS` and `LOAN_RISK_REVIEWS`.
+  - [`04_compound_trigger_loans.sql`](plsql/triggers/04_compound_trigger_loans.sql) — Compound trigger `trg_loans_security_compound` on `LOANS` (`BEFORE STATEMENT`, `BEFORE EACH ROW`, `AFTER EACH ROW`, `AFTER STATEMENT`).
+  - [`05_security_roles_and_sqli.sql`](plsql/triggers/05_security_roles_and_sqli.sql) — Least-privilege roles (`role_loan_officer`, `role_risk_auditor`), users (`loan_clerk_user`, `auditor_user`), and `proc_safe_search_loans` (regex allow-list + bind variables).
+  - [`06_phase6_all_tests.sql`](plsql/triggers/06_phase6_all_tests.sql) — End-to-end verification of weekday blocks, weekend inserts, holiday blocks, and SQL injection rejection (`ORA-20105`).
+- **Audit Monitoring Queries:** [`queries/audit_log_queries.sql`](queries/audit_log_queries.sql)
+- **SQL Trace &amp; TKPROF Comparison ([`trace/`](trace/)):**
+  - [`tx1_trace_script.sql`](trace/tx1_trace_script.sql) &amp; [`tx1_tkprof.txt`](trace/tx1_tkprof.txt) — Row-by-row lookup + `FULL(l)` scan (`438` inner executes, `1,143` recursive logical reads).
+  - [`tx2_trace_script.sql`](trace/tx2_trace_script.sql) &amp; [`tx2_tkprof.txt`](trace/tx2_tkprof.txt) — Indexed `JOIN` + `BULK COLLECT` via `IDX_LOANS_STATUS_DTI` (`1` parse / `1` execute / `1` fetch, `342` recursive logical reads).
+- **Phase VI Report:** [`docs/phase6_report.pdf`](docs/phase6_report.pdf)
+- **Phase VI Screenshots:** [`screenshots/phase6/`](screenshots/phase6/)
+
 
 
 
