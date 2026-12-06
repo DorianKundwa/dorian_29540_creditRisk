@@ -8,6 +8,8 @@ Script       : tx1_trace_script.sql - Transaction 1: Row-by-row lookup & full sc
 =====================================================================
 */
 
+SET SERVEROUTPUT ON;
+
 ALTER SESSION SET TRACEFILE_IDENTIFIER = 'TX1_ROW_BY_ROW';
 EXEC DBMS_SESSION.SESSION_TRACE_ENABLE(waits => TRUE, binds => TRUE);
 

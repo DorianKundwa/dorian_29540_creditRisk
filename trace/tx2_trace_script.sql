@@ -8,6 +8,8 @@ Script       : tx2_trace_script.sql - Transaction 2: Indexed JOIN with BULK COLL
 =====================================================================
 */
 
+SET SERVEROUTPUT ON;
+
 ALTER SESSION SET TRACEFILE_IDENTIFIER = 'TX2_BULK_INDEXED';
 EXEC DBMS_SESSION.SESSION_TRACE_ENABLE(waits => TRUE, binds => TRUE);
 
