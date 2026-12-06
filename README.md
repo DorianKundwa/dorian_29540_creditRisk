@@ -122,6 +122,33 @@ In this phase, I turned my logical design into real Oracle tables inside `tue_29
   - [`creditrisk_analysis_queries.sql`](queries/creditrisk_analysis_queries.sql) — Queried all 3 views plus multi-table `JOIN` / `GROUP BY` and subquery checks.
 - **Phase IV Screenshots:** [`screenshots/phase4/`](screenshots/phase4/)
 
+---
+
+## Phase V - PL/SQL Development
+
+In this phase, I moved the credit-risk business rules inside Oracle (`tue_29540_dorian_creditrisk_db`) using anchored `%TYPE` parameters, custom exceptions (`-20001` to `-20005`), `SAVEPOINT` rollbacks, bulk cursor processing, and window-function analytics:
+
+- **PL/SQL Design & Architecture Answers:** [`plsql/README.md`](plsql/README.md)
+- **Functions ([`plsql/functions/`](plsql/functions/)):**
+  - [`01_fn_calc_dti_ratio.sql`](plsql/functions/01_fn_calc_dti_ratio.sql) — `DETERMINISTIC` DTI ratio calculation (`loan_amount / person_income`) with `ZERO_DIVIDE` protection.
+  - [`02_fn_lookup_grade_rate.sql`](plsql/functions/02_fn_lookup_grade_rate.sql) — Looks up benchmark interest rates dynamically from `LOAN_GRADES`.
+  - [`03_fn_validate_loan_dti.sql`](plsql/functions/03_fn_validate_loan_dti.sql) — Checks a proposed loan against its grade's `max_allowed_dti` policy cap.
+  - [`04_fn_get_borrower_risk_score.sql`](plsql/functions/04_fn_get_borrower_risk_score.sql) — Calculates a `0–100` credit risk score from DTI, grade, prior default, and sector priority.
+- **Procedures ([`plsql/procedures/`](plsql/procedures/)):**
+  - [`01_proc_register_loan.sql`](plsql/procedures/01_proc_register_loan.sql) — Validates and inserts a new loan, initial risk review, and audit entry using `SAVEPOINT`.
+  - [`02_proc_review_loan_status.sql`](plsql/procedures/02_proc_review_loan_status.sql) — Updates loan status (`IN OUT`), recalculates risk score, and logs the review and audit trail.
+  - [`03_proc_adjust_borrower_income.sql`](plsql/procedures/03_proc_adjust_borrower_income.sql) — Updates borrower income (`IN OUT` rounded) and recalculates DTI across their loans.
+  - [`04_proc_batch_flag_high_risk.sql`](plsql/procedures/04_proc_batch_flag_high_risk.sql) — Uses an explicit parameterized cursor (`cur_high_risk_loans`) with `BULK COLLECT` and `FORALL SAVE EXCEPTIONS`.
+- **Package ([`plsql/packages/`](plsql/packages/)):**
+  - [`01_pkg_credit_risk_spec.sql`](plsql/packages/01_pkg_credit_risk_spec.sql) — Public `pkg_credit_risk` interface (`AUTHID DEFINER`) with shared constants and named exceptions.
+  - [`02_pkg_credit_risk_body.sql`](plsql/packages/02_pkg_credit_risk_body.sql) — Full implementation plus 2 private helpers (`priv_write_audit_log`, `priv_get_grade_penalty`).
+- **Window-Function Analytics ([`plsql/analytics/`](plsql/analytics/)):**
+  - [`01_window_functions.sql`](plsql/analytics/01_window_functions.sql) — 4 analytical queries (`ROW_NUMBER`/`DENSE_RANK`, `AVG OVER`, `NTILE` + `LAG`/`LEAD`, and `SUM OVER`).
+- **Tests & Recorded Results ([`tests/`](tests/)):**
+  - [`01_verify_compilation.sql`](tests/01_verify_compilation.sql), [`02_test_functions.sql`](tests/02_test_functions.sql), [`03_test_procedures_and_pkg.sql`](tests/03_test_procedures_and_pkg.sql), [`04_test_transaction_rollback.sql`](tests/04_test_transaction_rollback.sql), and [`test_results.md`](tests/test_results.md) (`21/21` test cases passed).
+- **Phase V Screenshots:** [`screenshots/phase5/`](screenshots/phase5/)
+
+
 
 
 
