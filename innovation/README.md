@@ -60,6 +60,18 @@ I did not connect Power BI as the schema owner (`dorian_admin`). Instead, it sig
 ### Power BI Connected to My PDB (`localhost:1521/tue_29540_dorian_creditrisk_db`)
 ![Power BI Oracle Connection](screenshots/01_powerbi_oracle_connection.png)
 
+### Proof That Power BI Signs In as `auditor_user`
+While Power BI was refreshing, I ran this query in SQL Developer as `dorian_admin`. Every Power BI session (`Microsoft.Mashup.Container.NetFX45.exe`) is logged in as `AUDITOR_USER`, and the only `DORIAN_ADMIN` session is my own SQL Developer window:
+
+```sql
+SELECT username, program, machine, logon_time
+FROM   v$session
+WHERE  username IN ('AUDITOR_USER', 'DORIAN_ADMIN')
+ORDER  BY logon_time DESC;
+```
+
+![Power BI sessions logged in as auditor_user](screenshots/04_auditor_user_session.png)
+
 ### Page 1 – Credit Risk & Default KPIs
 ![Credit Risk & Default KPIs](screenshots/02_dashboard_credit_kpis.png)
 
