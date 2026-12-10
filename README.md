@@ -1,50 +1,118 @@
 # Credit Risk Monitoring and Default Alert System (creditRisk)
 
+## 1. Project Identity
 - **Student Name:** Turashimye Kundwa Dorian
 - **Student ID:** 29540
+- **Group:** Group B (Tuesday - TUE)
 - **Course:** INSY 8311 – Database Development with PL/SQL
 - **Instructor:** Eric Maniraguha
+- **PDB:** `tue_29540_dorian_creditrisk_db` (admin user `dorian_admin`)
 - **GitHub Repository:** https://github.com/DorianKundwa/dorian_29540_creditRisk.git
 
 ---
 
-## 1. Problem Statement
-Many microfinance institutions, SACCOs, and local lenders still review loan applications and track borrower repayments using basic spreadsheets. When a loan officer checks a customer's annual income, past default history, and debt load manually, mistakes happen easily. Borrowers sometimes get approved for loans that take up more than half of their annual income, which makes repayment difficult and drives up Non-Performing Loans (NPLs). Keeping records in flat files also means there is no automatic database rule to stop risky loans before disbursement, and no audit log showing who modified a loan record.
+## 2. Problem Statement & Objectives
+### Problem Statement
+Many microfinance institutions, SACCOs, and local lenders still review loan applications using basic spreadsheets. When a loan officer checks a customer's income, past defaults, and debt load by hand, mistakes happen easily, and borrowers sometimes get loans that take more than half of their annual income. This drives up Non-Performing Loans (NPLs). Flat files also have no database rule to stop risky loans before approval, and no audit log showing who changed a loan record.
 
-## 2. Project Objectives
 ### Main Objective
 To build an Oracle Pluggable Database (PDB) with PL/SQL that stores borrower credit records, blocks unsafe loan applications automatically, and tracks loan default risk.
 
 ### Specific Objectives
-1. Clean and normalize the raw Kaggle Credit Risk CSV dataset into 5 tables in Third Normal Form (3NF) inside an Oracle Pluggable Database.
-2. Write PL/SQL triggers that block new loan entries when the debt-to-income ratio exceeds 50% and record every rejected attempt in an audit table.
-3. Develop PL/SQL procedures, functions, cursors, and a package to calculate borrower risk scores and review active loans.
-4. Connect a Microsoft Power BI dashboard directly to the Oracle database to display default rates by loan intent, credit grade, and income level.
+1. Clean and normalize the raw Kaggle Credit Risk CSV into 6 tables in Third Normal Form (3NF).
+2. Write PL/SQL triggers that block forbidden changes (weekdays, public holidays, and new loans with DTI above 50%) and record every attempt in an audit table.
+3. Develop PL/SQL functions, procedures, cursors, and a package to calculate borrower risk scores and review loans.
+4. Connect a Microsoft Power BI dashboard directly to my PDB to show default rates and the security audit log.
+
+---
 
 ## 3. Data Source
-- **Dataset:** Credit Risk Dataset (Kaggle – Lao Tse)
-- **Link:** https://www.kaggle.com/datasets/laotse/credit-risk-dataset
-- **Details:** 32,581 records across 12 columns (`person_age`, `person_income`, `person_home_ownership`, `person_emp_length`, `loan_intent`, `loan_grade`, `loan_amnt`, `loan_int_rate`, `loan_status`, `loan_percent_income`, `cb_person_default_on_file`, `cb_preson_cred_hist_length`). Shared under an open license for educational use with no personal names, national IDs, or private contact details.
+- **Dataset:** Credit Risk Dataset (Kaggle – Lao Tse) – https://www.kaggle.com/datasets/laotse/credit-risk-dataset
+- **Licence:** CC0 Public Domain
+- **Size:** 32,581 records × 12 columns (~1.81 MB CSV), with no names, national IDs, or contact details
+- **Raw File (untouched):** [`data/raw/credit_risk_dataset.csv`](data/raw/credit_risk_dataset.csv)
+- **Dataset Card & Quality Audit:** [`data/dataset_card.md`](data/dataset_card.md) – I counted 3,116 missing interest rates, 895 missing employment lengths, 165 exact duplicates, 5 age outliers (>100), and 2 employment outliers (>60 years).
 
-## 4. Planned Tables (3NF)
-1. `BORROWERS` – Holds borrower profile and credit bureau history (`borrower_id` PK, `person_age`, `person_income`, `home_ownership`, `emp_length_years`, `cred_hist_years`, `default_on_file`).
-2. `LOAN_GRADES` – Lookup table for credit grades A through G (`grade_code` PK, `risk_level`, `standard_int_rate`, `max_allowed_dti`).
-3. `LOANS` – Stores individual loan applications (`loan_id` PK, `borrower_id` FK, `grade_code` FK, `loan_intent`, `loan_amount`, `interest_rate`, `loan_percent_income`, `loan_status`).
-4. `LOAN_RISK_REVIEWS` – Records periodic risk checks and status updates (`review_id` PK, `loan_id` FK, `calculated_risk_score`, `review_status`, `review_date`).
-5. `CREDIT_AUDIT_LOG` – Tracks blocked loan insertions and user changes (`audit_id` PK, `table_name`, `action_type`, `db_user`, `action_date`, `details`).
+---
 
-## 5. Planned PL/SQL Features
-- **Package (`pkg_credit_risk`):** Keeps the loan review procedures and borrower risk score functions organized in one place.
-- **Procedure (`proc_review_loan_status`):** Updates a loan's status in `LOANS` and writes a review entry into `LOAN_RISK_REVIEWS`.
-- **Function (`fn_get_borrower_risk_score`):** Takes a `borrower_id` and returns a risk score from 0 to 100 based on their debt-to-income ratio, loan grade, and prior default record.
-- **Cursor (`cur_high_risk_loans`):** Loops through active loans where `loan_percent_income > 0.40` to flag them for follow-up.
-- **Triggers (`trg_block_high_dti_loan` & `trg_log_loan_changes`):** A `BEFORE INSERT` trigger on `LOANS` stops a new loan if `loan_percent_income > 0.50` (over 50% of annual income) or if age/employment values are invalid, and logs the blocked attempt in `CREDIT_AUDIT_LOG`.
+## 4. Business Process (Phase I)
+- **Process:** Loan application appraisal, credit risk scoring, and approval. A borrower applies through a Loan Officer, the database checks the 50% DTI limit and calculates a 0–100 risk score, and loans with a score above 40 go to the Credit Risk Manager for final approval or rejection.
+- **Modeling Tool:** diagrams.net (draw.io)
+- **Published Diagram:** [View Live Business Process Diagram (draw.io)](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&title=business_process_diagram.drawio&dark=auto#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D1EyH7Ir1OMKoNtrxKRm974HiDk91yeV2u%26export%3Ddownload#%7B%22pageId%22%3A%22x5Mg_HvT1OX1keGA3UqA%22%7D)
+- **Documents:** [Diagram (PDF)](docs/business_process/business_process_diagram.pdf) · [Explanation (PDF)](docs/business_process/business_process_explanation.pdf)
 
-## 6. Innovation
-- **Option:** Analytics dashboard (Power BI, Tableau)
-- **Tool:** Microsoft Power BI connected directly to the Oracle database to filter default rates by loan intent (Education, Medical, Venture, Personal), compare credit grades, and view blocked loan attempts from `CREDIT_AUDIT_LOG`.
+---
 
-## 7. References (APA)
+## 5. Database Design (Phases II & IV)
+![creditRisk ERD](docs/design/erd.png)
+
+- **Normalization (UNF → 3NF):** [`docs/design/normalization.md`](docs/design/normalization.md)
+- **Data Dictionary:** [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md) (ERD source: [`erd.drawio`](docs/design/erd.drawio))
+- **Tables:** `BORROWERS`, `LOAN_GRADES`, `LOAN_INTENTS`, `LOANS`, `LOAN_RISK_REVIEWS`, `CREDIT_AUDIT_LOG`, plus `HOLIDAYS` and `SECURITY_AUDIT_LOG` added in Phase VI. I used `NO ACTION` to protect borrowers with loans, `ON DELETE CASCADE` for risk reviews, and `ON DELETE SET NULL` for audit rows.
+
+---
+
+## 6. How to Run
+Run the scripts in this order in SQL Developer or SQL*Plus. Wherever a script says `<your_password>`, type your own password first (I never commit real passwords).
+
+| # | Connect as | Scripts |
+| :--- | :--- | :--- |
+| 1 | `SYS` as SYSDBA (CDB$ROOT) | [`database/setup/01_create_pdb.sql`](database/setup/01_create_pdb.sql), [`02_create_user.sql`](database/setup/02_create_user.sql) |
+| 2 | `dorian_admin` (PDB) | [`database/setup/03_tablespaces.sql`](database/setup/03_tablespaces.sql) |
+| 3 | `SYS` as SYSDBA (local install only) | [`database/setup/04_archive_log.sql`](database/setup/04_archive_log.sql) |
+| 4 | `dorian_admin` | [`database/setup/05_verify.sql`](database/setup/05_verify.sql) |
+| 5 | `dorian_admin` | [`database/ddl/`](database/ddl/) `01_create_tables` → `02_constraints` → `03_indexes` → `04_views` |
+| 6 | `dorian_admin` | [`database/dml/05_staging_load.sql`](database/dml/05_staging_load.sql), then import the raw CSV into `STG_CREDIT_RISK_RAW` with the SQL Developer Import Data wizard |
+| 7 | `dorian_admin` | [`database/dml/06_clean.sql`](database/dml/06_clean.sql) → [`07_load_tables.sql`](database/dml/07_load_tables.sql) |
+| 8 | `dorian_admin` | [`database/tests/`](database/tests/) `08_constraint_tests` → `09_cascade_tests` → `10_validation` |
+| 9 | `dorian_admin` | [`plsql/functions/`](plsql/functions/) `01`–`04` → [`plsql/procedures/`](plsql/procedures/) `01`–`04` → [`plsql/packages/`](plsql/packages/) spec then body → [`plsql/analytics/01_window_functions.sql`](plsql/analytics/01_window_functions.sql) |
+| 10 | `dorian_admin` | [`tests/`](tests/) `01_verify_compilation` → `02_test_functions` → `03_test_procedures_and_pkg` → `04_test_transaction_rollback` |
+| 11 | `dorian_admin` | [`plsql/triggers/`](plsql/triggers/) `01` → `06`, then [`queries/audit_log_queries.sql`](queries/audit_log_queries.sql) |
+| 12 | `dorian_admin` | [`trace/tx1_trace_script.sql`](trace/tx1_trace_script.sql) and [`tx2_trace_script.sql`](trace/tx2_trace_script.sql), then format each trace file with `tkprof` |
+| 13 | `dorian_admin` | [`innovation/bi_views_setup.sql`](innovation/bi_views_setup.sql), then open the Power BI file (see [`innovation/README.md`](innovation/README.md)) |
+
+> **Note:** After step 11, my triggers block every `INSERT`, `UPDATE`, and `DELETE` on weekdays and public holidays. To rerun the Phase V tests or my live demo on a weekday, first call `pkg_security_ctx.set_test_date(DATE '2026-12-05')` (a normal Saturday), as [`tests/05_live_defense_demo.sql`](tests/05_live_defense_demo.sql) does.
+
+---
+
+## 7. PL/SQL, Triggers & Security
+- **Functions:** `fn_calc_dti_ratio`, `fn_lookup_grade_rate`, `fn_validate_loan_dti`, and `fn_get_borrower_risk_score` (0–100 score from DTI, grade, prior default, and sector).
+- **Procedures & Package:** `proc_register_loan`, `proc_review_loan_status`, `proc_adjust_borrower_income`, and `proc_batch_flag_high_risk` (explicit cursor with `BULK COLLECT` and `FORALL SAVE EXCEPTIONS`), all grouped in `pkg_credit_risk` with `SAVEPOINT` rollbacks and custom errors `-20001` to `-20005`. My design answers are in [`plsql/README.md`](plsql/README.md).
+- **Window Functions:** Top defaulted loans per intent (`DENSE_RANK`), loan size vs. grade average (`AVG OVER`), DTI jumps between loans (`NTILE`, `LAG`/`LEAD`), and cumulative default exposure from grade A to G (`SUM OVER`).
+- **Triggers:** `fn_check_dml_restriction` reads the `HOLIDAYS` table. Simple triggers protect `BORROWERS` and `LOAN_RISK_REVIEWS`, and the compound trigger `trg_loans_security_compound` protects `LOANS` and also blocks new loans with DTI above 0.50.
+- **Auditing:** Every `ALLOWED` and `DENIED` attempt is written to `SECURITY_AUDIT_LOG` by `proc_log_security_audit`, which uses `PRAGMA AUTONOMOUS_TRANSACTION` so denied attempts stay saved after the rollback.
+- **Access Control:** `role_loan_officer` (`loan_clerk_user`) can read data and use `pkg_credit_risk`; `role_risk_auditor` (`auditor_user`) can only read my reporting views and the audit log.
+- **SQL Injection:** `proc_safe_search_loans` checks input with a regex allow-list and uses bind variables, so injection attempts fail with `ORA-20105`.
+- **Performance (TKPROF):** Transaction 1 (row-by-row with a full scan) needed 910 calls and 1,143 logical reads; Transaction 2 (indexed join with `BULK COLLECT`) needed 15 calls and 342 logical reads. See [`trace/`](trace/) and my [Phase VI report](docs/phase6_report.pdf).
+- **Evidence:** [`screenshots/`](screenshots/) (Phases III–VI), with test results in [`tests/test_results.md`](tests/test_results.md).
+
+---
+
+## 8. Innovation (Phase VII)
+I chose the analytics dashboard option from my Phase 0 proposal. I connected **Microsoft Power BI Desktop** to my PDB through the 64-bit Oracle Client for Microsoft Tools. It signs in as the read-only `auditor_user`, so it can show the data but cannot change it or skip my triggers. Page 1 shows loan KPIs and default rates by intent and grade; Page 2 shows the live `ALLOWED` vs. `DENIED` security audit log. Setup steps and screenshots are in [`innovation/README.md`](innovation/README.md).
+
+---
+
+## 9. Data Pipeline, Challenges & Future Work
+![creditRisk Data Pipeline](docs/pipeline/data_pipeline.png)
+
+My data moves from the raw Kaggle CSV, through the quality audit and 3NF design, into my PDB, through the cleaning and loading scripts, into my PL/SQL logic and security triggers, and finally into the Power BI dashboard (source: [`data_pipeline.drawio`](docs/pipeline/data_pipeline.drawio)).
+
+### Challenges
+1. **Dirty raw data:** Some numbers would not convert, and the last column had hidden line-ending characters (`CHR(13)`) and a typo in its name (`cb_preson_cred_hist_length`). I imported everything as text first, then cleaned it in `06_clean.sql`: removed duplicates and outliers, filled missing rates from each grade's benchmark rate, and recalculated 657 wrong DTI values.
+2. **Archive logging:** I could not turn on `ARCHIVELOG` for my PDB alone, because all PDBs share the same redo logs. I enabled it at the CDB level as SYSDBA and restarted the database.
+3. **Losing denied attempts:** When a trigger blocks a change, Oracle rolls everything back, including my audit row. I fixed this with an autonomous transaction logger, and used a compound trigger to avoid mutating-table errors on `LOANS`.
+4. **Testing date rules on a weekday:** My rule depends on today's date, so I built `pkg_security_ctx` to set a test date for my session and check weekend and holiday behaviour any day.
+5. **Connecting Power BI:** Power BI needed the 64-bit Oracle Client for Microsoft Tools, and I connected it as `auditor_user` instead of the schema owner.
+
+### Future Work
+- Add a `LOAN_INSTALLMENTS` table to track monthly repayments and catch late payments early.
+- Use `DBMS_SCHEDULER` and `UTL_MAIL` to email managers a daily list of high-risk loans and denied attempts.
+- Use the same risk-score formula everywhere (my initial load and my function use slightly different weights) and keep the `HOLIDAYS` table updated each year.
+
+---
+
+## 10. References (APA)
 - Basel Committee on Banking Supervision. (2020). *Guidelines for credit risk management*. Bank for International Settlements. https://www.bis.org/
 - Lao Tse. (2020). *Credit risk dataset* [Data set]. Kaggle. https://www.kaggle.com/datasets/laotse/credit-risk-dataset
 - Mifos Initiative. (2024). *Mifos X open-source core banking system documentation*. https://mifos.org/
@@ -52,123 +120,3 @@ To build an Oracle Pluggable Database (PDB) with PL/SQL that stores borrower cre
 - Ndikubwimana, P., et al. (2023). Credit risk analysis and microfinance loan quality in Rwanda: A case study of COPEDU Ltd. *ResearchGate*. https://www.researchgate.net/publication/372428843
 - Oracle Corporation. (2024). *Oracle Database PL/SQL language reference (21c)*. Oracle Help Center. https://docs.oracle.com/en/database/oracle/oracle-database/21/lnpls/
 - Rwanda Bankers' Association. (2024). *State of the banking industry report 2024*. https://rba.rw/
-
----
-
-## Phase I - Business Process Modeling
-
-- **Selected Business Process:** Loan Application Appraisal, Credit Risk Scoring, and Approval Process. This process models how a borrower's loan request moves from the Loan Officer to the Oracle PL/SQL database (`creditRisk`), where database triggers check the 50% debt-to-income limit (`trg_block_high_dti_loan`), stored functions calculate a 0–100 credit risk score (`fn_get_borrower_risk_score`), and high-risk loans are routed to the Credit Risk Manager for final approval or rejection.
-- **Modeling Tool Used:** diagrams.net (draw.io)
-- **Published Diagram Link:** [View Live Business Process Diagram (draw.io)](https://viewer.diagrams.net/?tags=%7B%7D&lightbox=1&highlight=0000ff&edit=_blank&layers=1&nav=1&title=business_process_diagram.drawio&dark=auto#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D1EyH7Ir1OMKoNtrxKRm974HiDk91yeV2u%26export%3Ddownload#%7B%22pageId%22%3A%22x5Mg_HvT1OX1keGA3UqA%22%7D)
-- **Supporting Documents:**
-  - [Business Process Diagram (PDF)](docs/business_process/business_process_diagram.pdf)
-  - [Business Process Explanation (PDF)](docs/business_process/business_process_explanation.pdf)
-
----
-
-## Phase II - Data Sourcing, Normalization and Logical Design
-
-- **Raw Dataset (Untouched):** [`data/raw/credit_risk_dataset.csv`](data/raw/credit_risk_dataset.csv)
-- **Dataset Card & Quality Audit:** [`data/dataset_card.md`](data/dataset_card.md)
-- **Step-by-Step Normalization ($UNF \rightarrow 3NF$) & Field Mapping:** [`docs/design/normalization.md`](docs/design/normalization.md)
-- **Logical Data Dictionary (No Physical Types):** [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md)
-- **Logical ERD (Crow's Foot Notation):**
-
-![creditRisk Logical ERD](docs/design/erd.png)
-
----
-
-## Phase III - Database (PDB) Creation
-
-- **PDB Name:** `tue_29540_dorian_creditrisk_db`
-- **Group:** Group B (Tuesday - `tue`)
-- **Admin User:** `dorian_admin` (`DBA` role; default tablespace `creditrisk_data`; temporary tablespace `creditrisk_temp`; unlimited quota on `creditrisk_data` and `creditrisk_idx`)
-- **Tablespaces:**
-  - `creditrisk_data`: 100M, `AUTOEXTEND ON NEXT 10M MAXSIZE 1G`
-  - `creditrisk_idx`: 50M, `AUTOEXTEND ON NEXT 10M MAXSIZE 500M`
-  - `creditrisk_temp`: 50M, `AUTOEXTEND ON NEXT 10M MAXSIZE 500M`
-- **Archive Log Mode:** `ARCHIVELOG` enabled at the CDB (`XE`) level
-- **EM Express / Monitoring:** `https://localhost:5540/em` (Port `5540`)
-- **Setup Scripts (`database/setup/`):**
-  - [`01_create_pdb.sql`](database/setup/01_create_pdb.sql)
-  - [`02_create_user.sql`](database/setup/02_create_user.sql)
-  - [`03_tablespaces.sql`](database/setup/03_tablespaces.sql)
-  - [`04_archive_log.sql`](database/setup/04_archive_log.sql)
-  - [`05_verify.sql`](database/setup/05_verify.sql)
-- **Verification Evidence & Screenshots:** [`screenshots/`](screenshots/)
-
----
-
-## Phase IV - Tables, Data Loading and Validation
-
-In this phase, I turned my logical design into real Oracle tables inside `tue_29540_dorian_creditrisk_db`, cleaned the full Kaggle CSV through a staging table, and tested every constraint, index, view, and delete rule:
-
-- **Physical ERD & Data Dictionary:**
-  - Updated the ERD with Oracle data types, keys, and delete rules: [`docs/design/erd.png`](docs/design/erd.png) (source: [`docs/design/erd.drawio`](docs/design/erd.drawio))
-  - Extended the data dictionary with table justifications, column descriptions, and referential action decisions (`NO ACTION`, `ON DELETE CASCADE`, `ON DELETE SET NULL`): [`docs/design/data_dictionary.md`](docs/design/data_dictionary.md)
-- **Tables, Constraints, Indexes & Views ([`database/ddl/`](database/ddl/)):**
-  - [`01_create_tables.sql`](database/ddl/01_create_tables.sql) — Created 4 sequences and all 6 tables (`BORROWERS`, `LOAN_GRADES`, `LOAN_INTENTS`, `LOANS`, `LOAN_RISK_REVIEWS`, `CREDIT_AUDIT_LOG`) in `creditrisk_data`.
-  - [`02_constraints.sql`](database/ddl/02_constraints.sql) — Added all 59 explicitly named constraints (`pk_`, `fk_`, `uq_`, `ck_`, `nn_`) with zero `SYS_C` names.
-  - [`03_indexes.sql`](database/ddl/03_indexes.sql) — Created FK, income, composite (`loan_status`, `loan_percent_income`), and function-based indexes in `creditrisk_idx` and compared `EXPLAIN PLAN` before and after.
-  - [`04_views.sql`](database/ddl/04_views.sql) — Built a reporting view, a sector/grade `GROUP BY` summary view, and a `WITH READ ONLY` audit view.
-- **Staging, Data Cleaning & Loading ([`database/dml/`](database/dml/)):**
-  - [`05_staging_load.sql`](database/dml/05_staging_load.sql) — Imported all `32,581` raw CSV rows as text into `stg_credit_risk_raw`.
-  - [`06_clean.sql`](database/dml/06_clean.sql) — Removed `165` exact duplicates, `5` age outliers (`>100`), and `2` employment outliers (`>60` years), imputed `3,094` missing interest rates, and recalculated `657` DTI mismatches, leaving `32,409` clean rows.
-  - [`07_load_tables.sql`](database/dml/07_load_tables.sql) — Loaded parent tables first (`7` grades, `6` intents, `29,024` unique borrowers), then child tables (`32,409` loans, `1,000` initial risk reviews, and `1` ETL audit entry).
-- **Tests, Reconciliation & Analysis Queries ([`database/tests/`](database/tests/), [`queries/`](queries/)):**
-  - [`08_constraint_tests.sql`](database/tests/08_constraint_tests.sql) — Tested bad inserts/deletes to confirm PK, `UNIQUE`, FK, `NOT NULL`, `CHECK`, and read-only view errors trigger properly.
-  - [`09_cascade_tests.sql`](database/tests/09_cascade_tests.sql) — Demonstrated `NO ACTION` (`ORA-02292`), `ON DELETE CASCADE`, and `ON DELETE SET NULL` using temporary negative test IDs.
-  - [`10_validation.sql`](database/tests/10_validation.sql) — Reconciled row counts, confirmed `0` orphan rows across all foreign keys, and checked all 59 constraints.
-  - [`creditrisk_analysis_queries.sql`](queries/creditrisk_analysis_queries.sql) — Queried all 3 views plus multi-table `JOIN` / `GROUP BY` and subquery checks.
-- **Phase IV Screenshots:** [`screenshots/phase4/`](screenshots/phase4/)
-
----
-
-## Phase V - PL/SQL Development
-
-In this phase, I moved the credit-risk business rules inside Oracle (`tue_29540_dorian_creditrisk_db`) using anchored `%TYPE` parameters, custom exceptions (`-20001` to `-20005`), `SAVEPOINT` rollbacks, bulk cursor processing, and window-function analytics:
-
-- **PL/SQL Design & Architecture Answers:** [`plsql/README.md`](plsql/README.md)
-- **Functions ([`plsql/functions/`](plsql/functions/)):**
-  - [`01_fn_calc_dti_ratio.sql`](plsql/functions/01_fn_calc_dti_ratio.sql) — `DETERMINISTIC` DTI ratio calculation (`loan_amount / person_income`) with `ZERO_DIVIDE` protection.
-  - [`02_fn_lookup_grade_rate.sql`](plsql/functions/02_fn_lookup_grade_rate.sql) — Looks up benchmark interest rates dynamically from `LOAN_GRADES`.
-  - [`03_fn_validate_loan_dti.sql`](plsql/functions/03_fn_validate_loan_dti.sql) — Checks a proposed loan against its grade's `max_allowed_dti` policy cap.
-  - [`04_fn_get_borrower_risk_score.sql`](plsql/functions/04_fn_get_borrower_risk_score.sql) — Calculates a `0–100` credit risk score from DTI, grade, prior default, and sector priority.
-- **Procedures ([`plsql/procedures/`](plsql/procedures/)):**
-  - [`01_proc_register_loan.sql`](plsql/procedures/01_proc_register_loan.sql) — Validates and inserts a new loan, initial risk review, and audit entry using `SAVEPOINT`.
-  - [`02_proc_review_loan_status.sql`](plsql/procedures/02_proc_review_loan_status.sql) — Updates loan status (`IN OUT`), recalculates risk score, and logs the review and audit trail.
-  - [`03_proc_adjust_borrower_income.sql`](plsql/procedures/03_proc_adjust_borrower_income.sql) — Updates borrower income (`IN OUT` rounded) and recalculates DTI across their loans.
-  - [`04_proc_batch_flag_high_risk.sql`](plsql/procedures/04_proc_batch_flag_high_risk.sql) — Uses an explicit parameterized cursor (`cur_high_risk_loans`) with `BULK COLLECT` and `FORALL SAVE EXCEPTIONS`.
-- **Package ([`plsql/packages/`](plsql/packages/)):**
-  - [`01_pkg_credit_risk_spec.sql`](plsql/packages/01_pkg_credit_risk_spec.sql) — Public `pkg_credit_risk` interface (`AUTHID DEFINER`) with shared constants and named exceptions.
-  - [`02_pkg_credit_risk_body.sql`](plsql/packages/02_pkg_credit_risk_body.sql) — Full implementation plus 2 private helpers (`priv_write_audit_log`, `priv_get_grade_penalty`).
-- **Window-Function Analytics ([`plsql/analytics/`](plsql/analytics/)):**
-  - [`01_window_functions.sql`](plsql/analytics/01_window_functions.sql) — 4 analytical queries (`ROW_NUMBER`/`DENSE_RANK`, `AVG OVER`, `NTILE` + `LAG`/`LEAD`, and `SUM OVER`).
-- **Tests & Recorded Results ([`tests/`](tests/)):**
-  - [`01_verify_compilation.sql`](tests/01_verify_compilation.sql), [`02_test_functions.sql`](tests/02_test_functions.sql), [`03_test_procedures_and_pkg.sql`](tests/03_test_procedures_and_pkg.sql), [`04_test_transaction_rollback.sql`](tests/04_test_transaction_rollback.sql), and [`test_results.md`](tests/test_results.md) (`21/21` test cases passed).
-- **Phase V Screenshots:** [`screenshots/phase5/`](screenshots/phase5/)
-
----
-
-## Phase VI - Advanced Programming and Auditing
-
-In this phase, I added database-level security controls, autonomous auditing, role-based access control, SQL injection defense, and SQL Trace / TKPROF performance tuning inside `tue_29540_dorian_creditrisk_db`:
-
-- **Triggers, Security Context &amp; RBAC ([`plsql/triggers/`](plsql/triggers/)):**
-  - [`01_holidays_and_audit_tables.sql`](plsql/triggers/01_holidays_and_audit_tables.sql) — Created `HOLIDAYS`, `SECURITY_AUDIT_LOG`, indexes, and the `PRAGMA AUTONOMOUS_TRANSACTION` logger `proc_log_security_audit`.
-  - [`02_date_rule_function_and_ctx.sql`](plsql/triggers/02_date_rule_function_and_ctx.sql) — Built `pkg_security_ctx` (session-level test date override) and `fn_check_dml_restriction` (weekday + `ADD_MONTHS` upcoming-month holiday window).
-  - [`03_simple_triggers.sql`](plsql/triggers/03_simple_triggers.sql) — Statement-level triggers `trg_restrict_borrowers_dml` and `trg_restrict_reviews_dml` on `BORROWERS` and `LOAN_RISK_REVIEWS`.
-  - [`04_compound_trigger_loans.sql`](plsql/triggers/04_compound_trigger_loans.sql) — Compound trigger `trg_loans_security_compound` on `LOANS` (`BEFORE STATEMENT`, `BEFORE EACH ROW`, `AFTER EACH ROW`, `AFTER STATEMENT`).
-  - [`05_security_roles_and_sqli.sql`](plsql/triggers/05_security_roles_and_sqli.sql) — Least-privilege roles (`role_loan_officer`, `role_risk_auditor`), users (`loan_clerk_user`, `auditor_user`), and `proc_safe_search_loans` (regex allow-list + bind variables).
-  - [`06_phase6_all_tests.sql`](plsql/triggers/06_phase6_all_tests.sql) — End-to-end verification of weekday blocks, weekend inserts, holiday blocks, and SQL injection rejection (`ORA-20105`).
-- **Audit Monitoring Queries:** [`queries/audit_log_queries.sql`](queries/audit_log_queries.sql)
-- **SQL Trace &amp; TKPROF Comparison ([`trace/`](trace/)):**
-  - [`tx1_trace_script.sql`](trace/tx1_trace_script.sql) &amp; [`tx1_tkprof.txt`](trace/tx1_tkprof.txt) — Row-by-row lookup + `FULL(l)` scan (`438` inner executes, `1,143` recursive logical reads).
-  - [`tx2_trace_script.sql`](trace/tx2_trace_script.sql) &amp; [`tx2_tkprof.txt`](trace/tx2_tkprof.txt) — Indexed `JOIN` + `BULK COLLECT` via `IDX_LOANS_STATUS_DTI` (`1` parse / `1` execute / `1` fetch, `342` recursive logical reads).
-- **Phase VI Report:** [`docs/phase6_report.pdf`](docs/phase6_report.pdf)
-- **Phase VI Screenshots:** [`screenshots/phase6/`](screenshots/phase6/)
-
-
-
-
-
