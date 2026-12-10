@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="pWSlB9NsHLkQOODN_YIH">
+    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-2" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#2E7D32;strokeColor=#1B5E20;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="1. Data Source (Phases 0, II)" vertex="1">
+          <mxGeometry height="165" width="250" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-3" parent="9CFT0wxbo7FJ9U_hOvGz-2" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; Kaggle Credit Risk Dataset&lt;br&gt;(laotse/credit-risk-dataset)&lt;br&gt;&amp;bull; CC0 Public License&lt;br&gt;&amp;bull; 32,581 rows x 12 cols (1.81 MB)&lt;br&gt;&amp;bull; Stored untouched in&lt;br&gt;&amp;nbsp;&amp;nbsp;data/raw/credit_risk_dataset.csv&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-4" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#1565C0;strokeColor=#0D47A1;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="2. Quality Check &amp;amp; Design (Phase II)" vertex="1">
+          <mxGeometry height="165" width="250" x="335" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-5" parent="9CFT0wxbo7FJ9U_hOvGz-4" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; Audited in data/dataset_card.md&lt;br&gt;(3,116 null rates, 895 null emp lengths, 165 duplicates, 5 age &amp;amp; 2 emp outliers)&lt;br&gt;&amp;bull; Normalized UNF &amp;gt; 3NF into 6 tables&lt;br&gt;(erd.png, data_dictionary.md)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-6" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#6A1B9A;strokeColor=#4A148C;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="3. Oracle PDB (Phase III)" vertex="1">
+          <mxGeometry height="165" width="250" x="645" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-7" parent="9CFT0wxbo7FJ9U_hOvGz-6" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; Oracle 21c XE PDB&lt;br&gt;&amp;nbsp;&amp;nbsp;tue_29540_dorian_creditrisk_db&lt;br&gt;&amp;bull; Admin: dorian_admin&lt;br&gt;&amp;bull; Tablespaces: creditrisk_data&lt;br&gt;&amp;nbsp;&amp;nbsp;(100M-1G), creditrisk_idx&lt;br&gt;&amp;nbsp;&amp;nbsp;(50M-500M), creditrisk_temp&lt;br&gt;&amp;nbsp;&amp;nbsp;(50M-500M)&lt;br&gt;&amp;bull; ARCHIVELOG enabled&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-8" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#E65100;strokeColor=#BF360C;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="4. Cleaning &amp;amp; Loading (Phase IV)" vertex="1">
+          <mxGeometry height="165" width="250" x="925" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-9" parent="9CFT0wxbo7FJ9U_hOvGz-8" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; Loaded all 32,581 text rows to&lt;br&gt;&amp;nbsp;&amp;nbsp;STG_CREDIT_RISK_RAW&lt;br&gt;&amp;bull; Trimmed/typed/deduplicated/imputed in 06_clean.sql&lt;br&gt;&amp;bull; Loaded parent-first into 6 3NF tables with named constraints, indexes &amp;amp; 3 views&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-10" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#C62828;strokeColor=#8E0000;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="5. PL/SQL Logic (Phase V)" vertex="1">
+          <mxGeometry height="165" width="250" x="925" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-11" parent="9CFT0wxbo7FJ9U_hOvGz-10" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; 4 functions (fn_calc_dti_ratio,&lt;br&gt;&amp;nbsp;&amp;nbsp;fn_lookup_grade_rate,&lt;br&gt;&amp;nbsp;&amp;nbsp;fn_validate_loan_dti,&lt;br&gt;&amp;nbsp;&amp;nbsp;fn_get_borrower_risk_score)&lt;br&gt;&amp;bull; 4 procedures &amp;amp; pkg_credit_risk&lt;br&gt;&amp;nbsp;&amp;nbsp;(AUTHID DEFINER)&lt;br&gt;&amp;bull; Explicit cursor + BULK COLLECT/FORALL&lt;br&gt;&amp;bull; 4 window-function queries&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-12" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#00838F;strokeColor=#005662;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="6. Security &amp;amp; Auditing (Ph. VI)" vertex="1">
+          <mxGeometry height="165" width="250" x="630" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-13" parent="9CFT0wxbo7FJ9U_hOvGz-12" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; HOLIDAYS table +&lt;br&gt;&amp;nbsp;&amp;nbsp;fn_check_dml_restriction&lt;br&gt;&amp;bull; Simple triggers + compound trigger&lt;br&gt;&amp;nbsp;&amp;nbsp;trg_loans_security_compound blocking&lt;br&gt;&amp;nbsp;&amp;nbsp;weekday/holiday/DTI&amp;gt;0.50 DML&lt;br&gt;&amp;bull; SECURITY_AUDIT_LOG&lt;br&gt;&amp;nbsp;&amp;nbsp;(PRAGMA AUTONOMOUS_TRANSACTION)&lt;br&gt;&amp;bull; RBAC roles, SQLi bind-variable defense, TKPROF trace&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-14" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#AD1457;strokeColor=#79004B;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="7. Innovation Layer (Phase VII)" vertex="1">
+          <mxGeometry height="165" width="250" x="335" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-15" parent="9CFT0wxbo7FJ9U_hOvGz-14" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;&amp;bull; Microsoft Power BI Desktop connected live to tue_29540_dorian_creditrisk_db via read-only auditor_user&lt;br&gt;&amp;bull; Queries VW_SECTOR_DEFAULT_SUMMARY, VW_LOAN_PORTFOLIO_REPORT, VW_BI_RISK_REVIEWS, and VW_BI_SECURITY_SUMMARY&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-16" parent="1" style="swimlane;html=1;rounded=1;whiteSpace=wrap;startSize=32;fillColor=#37474F;strokeColor=#1C262C;fontColor=#FFFFFF;fontStyle=1;fontSize=12;swimlaneFillColor=#FFFFFF;" value="8. Final Results (Phase VII)" vertex="1">
+          <mxGeometry height="165" width="250" x="40" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-17" parent="9CFT0wxbo7FJ9U_hOvGz-16" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;fontColor=#1A1A1A;spacing=2;spacingLeft=4;spacingRight=4;" value="&lt;div style=&quot;text-align:left;&quot;&gt;• Live executive KPIs (default rates by sector and grade, exposure, DTI trends)&lt;br&gt;• Real-time ALLOWED vs. DENIED security alerts&lt;br&gt;• Faster, rule-compliant lending decisions&lt;/div&gt;" vertex="1">
+          <mxGeometry height="128" width="242" x="4" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-18" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-19" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-20" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-21" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-22" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-23" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9CFT0wxbo7FJ9U_hOvGz-24" edge="1" parent="1" source="9CFT0wxbo7FJ9U_hOvGz-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1A1A1A;endArrow=classic;endFill=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="9CFT0wxbo7FJ9U_hOvGz-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
