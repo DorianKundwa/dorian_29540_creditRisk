@@ -12,8 +12,9 @@ Script       : 01_create_pdb.sql - Create, open, and save PDB state
 SHOW CON_NAME;
 
 -- 1. Create the pluggable database from PDB$SEED
+-- Replace <your_password> with your own password before running (I never commit real passwords to GitHub)
 CREATE PLUGGABLE DATABASE tue_29540_dorian_creditrisk_db
-    ADMIN USER pdb_seed_admin IDENTIFIED BY seedpass123
+    ADMIN USER pdb_seed_admin IDENTIFIED BY <your_password>
     ROLES = (DBA)
     FILE_NAME_CONVERT = (
         'C:\APP\ADMIN\PRODUCT\21C\ORADATA\XE\PDBSEED\',

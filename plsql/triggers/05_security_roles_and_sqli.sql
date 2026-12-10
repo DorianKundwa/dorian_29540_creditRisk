@@ -33,12 +33,13 @@ GRANT SELECT ON dorian_admin.vw_credit_audit_readonly  TO role_risk_auditor;
 GRANT SELECT ON dorian_admin.security_audit_log        TO role_risk_auditor;
 
 -- 2. Create test users
-CREATE USER loan_clerk_user IDENTIFIED BY clerk123
+-- Replace each <..._password> with your own password before running (I never commit real passwords to GitHub)
+CREATE USER loan_clerk_user IDENTIFIED BY <loan_clerk_password>
     DEFAULT TABLESPACE creditrisk_data
     TEMPORARY TABLESPACE creditrisk_temp
     QUOTA 10M ON creditrisk_data;
 
-CREATE USER auditor_user IDENTIFIED BY audit123
+CREATE USER auditor_user IDENTIFIED BY <auditor_password>
     DEFAULT TABLESPACE creditrisk_data
     TEMPORARY TABLESPACE creditrisk_temp
     QUOTA 0 ON creditrisk_data;

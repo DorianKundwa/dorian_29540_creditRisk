@@ -12,8 +12,10 @@ Script       : 02_create_user.sql - Create PDB admin user and grant DBA role
 ALTER SESSION SET CONTAINER = tue_29540_dorian_creditrisk_db;
 SHOW CON_NAME;
 
--- Create the PDB admin user (lab-only convention)
-CREATE USER dorian_admin IDENTIFIED BY dorian;
+-- Create the PDB admin user
+-- Lab convention: the password is my first name. I removed it from GitHub per Phase VII rules,
+-- so replace <your_password> before running.
+CREATE USER dorian_admin IDENTIFIED BY <your_password>;
 
 -- Grant DBA role inside the PDB
 GRANT DBA TO dorian_admin;
